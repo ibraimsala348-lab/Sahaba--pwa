@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><meta name="description" content="SAHABA - إدارة مشروعك التجاري">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>SAHABA</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+ <div><div class="brand">SAHABA</div><div class="sub">إدارة مشروعك التجاري</div></div>
+ <button class="icon-btn" id="backupBtn" title="نسخة احتياطية">⇧</button>
+</header>
+<main>
+<section id="home" class="page active">
+ <h1>لوحة التحكم</h1>
+ <div class="stats">
+  <article class="stat"><span>السيولة الحالية</span><strong id="cashValue">0.00 ج.م</strong></article>
+  <article class="stat"><span>قيمة المخزون بالتكلفة</span><strong id="stockValue">0.00 ج.م</strong></article>
+  <article class="stat"><span>عدد الأصناف</span><strong id="productCount">0</strong></article>
+  <article class="stat"><span>حركات مالية</span><strong id="movementCount">0</strong></article>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><h2>آخر الحركات</h2><button class="text-btn" data-go="movements">عرض الكل</button></div>
+  <div id="recentMovements" class="empty">لسه مفيش حركات مسجلة</div>
+ </div>
+ <div class="notice">بياناتك محفوظة على هذا الجهاز. اعمل نسخة احتياطية بانتظام من زر السهم بالأعلى.</div>
+</section>
+
+<section id="products" class="page">
+ <div class="section-head"><h1>الأصناف</h1><button class="primary" id="addProductBtn">＋ إضافة صنف</button></div>
+ <input class="search" id="productSearch" placeholder="ابحث عن صنف...">
+ <div id="productsList" class="stack empty">لا توجد أصناف. أضف أول صنف عندك.</div>
+</section>
+
+<section id="movements" class="page">
+ <div class="section-head"><h1>السحب والتوريد</h1><button class="primary" id="addMovementBtn">＋ حركة جديدة</button></div>
+ <div class="balance panel"><span>الرصيد الحالي</span><strong id="cashValue2">0.00 ج.م</strong></div>
+ <div id="movementsList" class="stack empty">لا توجد حركات مسجلة.</div>
+</section>
+
+<section id="reports" class="page">
+ <h1>التقارير</h1>
+ <div class="panel"><h2>ملخص المخزون</h2><div class="report-row"><span>عدد الأصناف</span><b id="rProducts">0</b></div><div class="report-row"><span>إجمالي الوحدات</span><b id="rUnits">0</b></div><div class="report-row"><span>قيمة المخزون بسعر التكلفة</span><b id="rStock">0.00 ج.م</b></div></div>
+ <div class="panel"><h2>ملخص السيولة</h2><div class="report-row"><span>السيولة الافتتاحية</span><b id="rOpening">0.00 ج.م</b></div><div class="report-row"><span>إجمالي التوريد</span><b id="rIn">0.00 ج.م</b></div><div class="report-row"><span>إجمالي السحب</span><b id="rOut">0.00 ج.م</b></div><div class="report-row total"><span>الرصيد الحالي</span><b id="rCash">0.00 ج.م</b></div></div>
+ <p class="muted small">هذه تقارير أولية للسيولة والمخزون. الأرباح والمبيعات والجرد الدوري ستضاف في مراحل لاحقة.</p>
+</section>
+
+<section id="settings" class="page">
+ <h1>الإعدادات</h1>
+ <div class="panel">
+  <h2>بيانات البداية</h2>
+  <label>اسم المشروع<input id="businessName" placeholder="اكتب اسم مشروعك"></label>
+  <label>السيولة الافتتاحية (جنيه)<input id="openingCash" type="number" min="0" step="0.01" placeholder="0.00"></label>
+  <button class="primary full" id="saveSettings">حفظ الإعدادات</button>
+ </div>
+ <div class="panel"><h2>البيانات</h2><button class="secondary full" id="exportBtn">تصدير نسخة احتياطية JSON</button><label class="file-label">استيراد نسخة احتياطية<input id="importFile" type="file" accept=".json,application/json"></label><button class="danger full" id="resetBtn">مسح كل البيانات</button></div>
+ <p class="muted small">الإصدار التجريبي 0.1.0 • العملة: الجنيه المصري</p>
+</section>
+</main>
+
+<nav class="nav">
+ <button class="nav-item active" data-page="home"><span>⌂</span>الرئيسية</button>
+ <button class="nav-item" data-page="products"><span>▦</span>الأصناف</button>
+ <button class="nav-item" data-page="movements"><span>⇄</span>الحركات</button>
+ <button class="nav-item" data-page="reports"><span>▤</span>التقارير</button>
+ <button class="nav-item" data-page="settings"><span>⚙</span>الإعدادات</button>
+</nav>
+
+<dialog id="productDialog">
+<form method="dialog" id="productForm">
+ <div class="dialog-head"><h2>إضافة صنف</h2><button class="close" value="cancel">×</button></div>
+ <label>اسم الصنف<input name="name" required maxlength="70" placeholder="مثال: شامبو"></label>
+ <div class="two"><label>سعر الشراء<input name="cost" type="number" min="0" step="0.01" required></label><label>سعر البيع<input name="price" type="number" min="0" step="0.01" required></label></div>
+ <label>الكمية الحالية<input name="qty" type="number" min="0" step="1" required></label>
+ <button class="primary full" value="save">حفظ الصنف</button>
+</form>
+</dialog>
+
+<dialog id="movementDialog">
+<form method="dialog" id="movementForm">
+ <div class="dialog-head"><h2>تسجيل حركة مالية</h2><button class="close" value="cancel">×</button></div>
+ <label>نوع الحركة<select name="type"><option value="in">توريد</option><option value="out">سحب</option></select></label>
+ <label>المبلغ بالجنيه<input name="amount" type="number" min="0.01" step="0.01" required></label>
+ <label>التصنيف<select name="category"><option>إضافة رأس مال</option><option>شراء بضاعة</option><option>مصروف شخصي</option><option>مصروف تشغيل</option><option>أخرى</option></select></label>
+ <label>ملاحظات<input name="note" maxlength="120" placeholder="اختياري"></label>
+ <button class="primary full" value="save">حفظ الحركة</button>
+</form>
+</dialog>
+<script src="app.js"></script>
+</body></html>
