@@ -1,28 +1,23 @@
+
 {
   "id": "./",
-  "name": "SAHABA — إدارة المشروع التجاري",
+  "name": "SAHABA Business Management",
   "short_name": "SAHABA",
-  "description": "إدارة المخزون والمبيعات والسيولة وتقارير الأرباح",
+  "description": "نظام إدارة المشروع والمبيعات والمخزون والسيولة",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#090d16",
-  "theme_color": "#0f172a",
-  "lang": "ar",
-  "dir": "rtl",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
   "icons": [
     {
       "src": "icon.svg",
-      "sizes": "any 128x128",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any 128x128",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
     }
   ]
 }
