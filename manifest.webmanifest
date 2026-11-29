@@ -1,10 +1,13 @@
 {
-  "name": "SAHABA - إدارة مشروعك التجاري",
+  "name": "SAHABA — إدارة المشروع التجاري",
   "short_name": "SAHABA",
-  "start_url": "./index.html",
+  "description": "إدارة المخزون والمبيعات والسيولة وتقارير الأرباح",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
