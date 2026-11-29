@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahaba-cache-v3';
+const CACHE_NAME = 'sahaba-cache-v3-2';
 const ASSETS = [
   './',
   './index.html',
