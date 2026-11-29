@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "SAHABA — إدارة المشروع التجاري",
   "short_name": "SAHABA",
   "description": "إدارة المخزون والمبيعات والسيولة وتقارير الأرباح",
@@ -13,9 +14,15 @@
   "icons": [
     {
       "src": "icon.svg",
-      "sizes": "any",
+      "sizes": "any 128x128",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any 128x128",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
