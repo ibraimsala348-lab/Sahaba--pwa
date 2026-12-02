@@ -4,172 +4,414 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="SAHABA - نظام إدارة الأعمال والمخزون والحسابات">
-  <title>SAHABA | إدارة المشروع</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
+
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="SAHABA V3 - نظام إدارة الأعمال والمخزون والحسابات">
+
+  <title>SAHABA V3 | إدارة الأعمال</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./components.css">
+  <link rel="stylesheet" href="./responsive.css">
 </head>
 
 <body>
+
   <div class="app-layout">
 
-    <aside class="sidebar">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
       <div class="brand">
-        <div class="brand-icon">S</div>
-        <div>
-          <h2>SAHABA</h2>
-          <span>Business Manager V2</span>
+        <div class="brand-logo">S</div>
+        <div class="brand-info">
+          <h1>SAHABA</h1>
+          <span>Business Management</span>
         </div>
       </div>
 
-      <nav class="navigation">
-        <button class="nav-btn active" data-page="dashboard">لوحة التحكم</button>
-        <button class="nav-btn" data-page="products">الأصناف والمخزون</button>
-        <button class="nav-btn" data-page="sales">المبيعات</button>
-        <button class="nav-btn" data-page="purchases">المشتريات</button>
-        <button class="nav-btn" data-page="customers">العملاء والديون</button>
-        <button class="nav-btn" data-page="suppliers">الموردون</button>
-        <button class="nav-btn" data-page="cash">الخزينة</button>
-        <button class="nav-btn" data-page="expenses">المصروفات</button>
-        <button class="nav-btn" data-page="inventory">الجرد</button>
-        <button class="nav-btn" data-page="reports">التقارير</button>
-        <button class="nav-btn" data-page="backup">النسخ الاحتياطي</button>
-      </nav>
+      <div class="sidebar-section">
+        <span class="sidebar-label">القائمة الرئيسية</span>
+
+        <nav class="navigation">
+
+          <button class="nav-btn active" data-page="dashboard">
+            <span class="nav-icon">◫</span>
+            <span>لوحة التحكم</span>
+          </button>
+
+          <button class="nav-btn" data-page="products">
+            <span class="nav-icon">▦</span>
+            <span>المنتجات والمخزون</span>
+          </button>
+
+          <button class="nav-btn" data-page="sales">
+            <span class="nav-icon">↗</span>
+            <span>المبيعات</span>
+          </button>
+
+          <button class="nav-btn" data-page="purchases">
+            <span class="nav-icon">↙</span>
+            <span>المشتريات</span>
+          </button>
+
+          <button class="nav-btn" data-page="customers">
+            <span class="nav-icon">♙</span>
+            <span>العملاء</span>
+          </button>
+
+          <button class="nav-btn" data-page="suppliers">
+            <span class="nav-icon">♧</span>
+            <span>الموردون</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <span class="sidebar-label">الإدارة المالية</span>
+
+        <nav class="navigation">
+
+          <button class="nav-btn" data-page="cash">
+            <span class="nav-icon">▣</span>
+            <span>الخزينة والسيولة</span>
+          </button>
+
+          <button class="nav-btn" data-page="expenses">
+            <span class="nav-icon">−</span>
+            <span>المصروفات</span>
+          </button>
+
+          <button class="nav-btn" data-page="accounting">
+            <span class="nav-icon">∑</span>
+            <span>الحسابات والأرباح</span>
+          </button>
+
+          <button class="nav-btn" data-page="reports">
+            <span class="nav-icon">▤</span>
+            <span>التقارير والتحليلات</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <span class="sidebar-label">إدارة النظام</span>
+
+        <nav class="navigation">
+
+          <button class="nav-btn" data-page="inventory">
+            <span class="nav-icon">▧</span>
+            <span>الجرد والتسويات</span>
+          </button>
+
+          <button class="nav-btn" data-page="returns">
+            <span class="nav-icon">↩</span>
+            <span>المرتجعات والتالف</span>
+          </button>
+
+          <button class="nav-btn" data-page="backup">
+            <span class="nav-icon">⤓</span>
+            <span>النسخ الاحتياطي</span>
+          </button>
+
+          <button class="nav-btn" data-page="settings">
+            <span class="nav-icon">⚙</span>
+            <span>الإعدادات</span>
+          </button>
+
+        </nav>
+      </div>
 
       <div class="sidebar-footer">
-        <span>SAHABA V2.0</span>
-        <small>نظام إدارة المشروع</small>
+        <div class="system-status">
+          <span class="status-dot"></span>
+          <span>النظام جاهز</span>
+        </div>
+        <small>SAHABA V3.0</small>
       </div>
+
     </aside>
 
+    <!-- MAIN CONTENT -->
     <main class="main-content">
 
       <header class="top-header">
-        <div>
-          <h1 id="pageTitle">لوحة التحكم</h1>
-          <p id="todayDate">إدارة ومتابعة مشروعك</p>
-        </div>
-        <div class="header-status">
-          <span class="status-dot"></span>
-          <span>النظام المحلي</span>
-        </div>
-      </header>
 
-      <section class="page active" id="dashboard">
-        <div class="welcome-panel">
+        <div class="header-right">
+          <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة">
+            ☰
+          </button>
+
           <div>
-            <h2>مرحباً بك في SAHABA</h2>
-            <p>تابع مشروعك وأموالك ومخزونك من مكان واحد.</p>
+            <h2 id="pageTitle">لوحة التحكم</h2>
+            <p id="todayDate">--</p>
           </div>
         </div>
 
-        <div class="stats">
-          <article class="stat-card">
-            <span>السيولة الحالية</span>
-            <strong id="cashBalance">0.00 ج.م</strong>
-          </article>
-          <article class="stat-card">
-            <span>قيمة المخزون بالتكلفة</span>
-            <strong id="stockValue">0.00 ج.م</strong>
-          </article>
-          <article class="stat-card">
-            <span>إجمالي المبيعات</span>
-            <strong id="totalSales">0.00 ج.م</strong>
-          </article>
-          <article class="stat-card">
-            <span>صافي الربح</span>
-            <strong id="netProfit">0.00 ج.م</strong>
-          </article>
+        <div class="header-left">
+          <div class="header-business">
+            <span class="business-avatar">S</span>
+            <div>
+              <strong>SAHABA</strong>
+              <small>إدارة المشروع</small>
+            </div>
+          </div>
         </div>
 
-        <div class="dashboard-grid">
-          <section class="panel">
-            <h3>ملخص المخزون</h3>
-            <p>عدد الأصناف: <strong id="productCount">0</strong></p>
-            <p>أصناف تحتاج إعادة شراء: <strong id="lowStockCount">0</strong></p>
-          </section>
+      </header>
 
-          <section class="panel">
-            <h3>آخر العمليات</h3>
-            <div id="recentOperations">لا توجد عمليات مسجلة</div>
-          </section>
-        </div>
-      </section>
+      <!-- APP PAGES -->
+      <div class="page-container">
 
-      <section class="page" id="products">
-        <div class="panel">
-          <h2>إدارة الأصناف</h2>
+        <!-- DASHBOARD -->
+        <section class="page active" id="dashboard">
+
+          <div class="welcome-section">
+            <div>
+              <span class="welcome-label">مرحبًا بك في</span>
+              <h2>لوحة إدارة SAHABA</h2>
+              <p>تابع نشاط مشروعك وأموالك ومخزونك من مكان واحد.</p>
+            </div>
+
+            <div class="welcome-mark">S</div>
+          </div>
+
+          <div class="stats-grid">
+
+            <article class="stat-card">
+              <span>رصيد الخزينة</span>
+              <strong id="cashBalance">0.00 ج.م</strong>
+              <small>السيولة الحالية</small>
+            </article>
+
+            <article class="stat-card">
+              <span>قيمة المخزون</span>
+              <strong id="stockValue">0.00 ج.م</strong>
+              <small>التكلفة الحالية للبضاعة</small>
+            </article>
+
+            <article class="stat-card">
+              <span>إجمالي المبيعات</span>
+              <strong id="totalSales">0.00 ج.م</strong>
+              <small>قيمة فواتير البيع</small>
+            </article>
+
+            <article class="stat-card">
+              <span>صافي الربح</span>
+              <strong id="netProfit">0.00 ج.م</strong>
+              <small>بعد المصروفات المسجلة</small>
+            </article>
+
+          </div>
+
+          <div class="stats-grid secondary-stats">
+
+            <article class="mini-stat">
+              <span>عدد المنتجات</span>
+              <strong id="productCount">0</strong>
+            </article>
+
+            <article class="mini-stat">
+              <span>أصناف منخفضة المخزون</span>
+              <strong id="lowStockCount">0</strong>
+            </article>
+
+            <article class="mini-stat">
+              <span>ديون العملاء</span>
+              <strong id="customerDebts">0.00 ج.م</strong>
+            </article>
+
+            <article class="mini-stat">
+              <span>ديون الموردين</span>
+              <strong id="supplierDebts">0.00 ج.م</strong>
+            </article>
+
+          </div>
+
+          <div class="dashboard-grid">
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3>آخر العمليات</h3>
+                  <p>أحدث الحركات المسجلة في المشروع</p>
+                </div>
+              </div>
+
+              <div id="recentOperations" class="operations-list">
+                <div class="empty-state">لا توجد عمليات مسجلة</div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3>ملخص النشاط</h3>
+                  <p>مؤشرات المشروع الحالية</p>
+                </div>
+              </div>
+
+              <div id="dashboardSummary" class="summary-list">
+                <div class="empty-state">سيظهر الملخص بعد تسجيل البيانات</div>
+              </div>
+            </section>
+
+          </div>
+
+        </section>
+
+        <!-- PRODUCTS -->
+        <section class="page" id="products">
+          <div class="page-heading">
+            <h2>المنتجات والمخزون</h2>
+            <p>إدارة الأصناف والتكاليف والأسعار والكميات.</p>
+          </div>
           <div id="productsContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="sales">
-        <div class="panel">
-          <h2>إدارة المبيعات</h2>
+        <!-- SALES -->
+        <section class="page" id="sales">
+          <div class="page-heading">
+            <h2>المبيعات</h2>
+            <p>تسجيل المبيعات ومتابعة الفواتير والتحصيل.</p>
+          </div>
           <div id="salesContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="purchases">
-        <div class="panel">
-          <h2>إدارة المشتريات</h2>
+        <!-- PURCHASES -->
+        <section class="page" id="purchases">
+          <div class="page-heading">
+            <h2>المشتريات</h2>
+            <p>تسجيل فواتير الشراء ومتابعة الموردين والمدفوعات.</p>
+          </div>
           <div id="purchasesContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="customers">
-        <div class="panel">
-          <h2>العملاء والديون</h2>
+        <!-- CUSTOMERS -->
+        <section class="page" id="customers">
+          <div class="page-heading">
+            <h2>العملاء</h2>
+            <p>إدارة العملاء ومتابعة أرصدتهم والمديونيات.</p>
+          </div>
           <div id="customersContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="suppliers">
-        <div class="panel">
-          <h2>الموردون والمستحقات</h2>
+        <!-- SUPPLIERS -->
+        <section class="page" id="suppliers">
+          <div class="page-heading">
+            <h2>الموردون</h2>
+            <p>إدارة الموردين ومتابعة الفواتير والمستحقات.</p>
+          </div>
           <div id="suppliersContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="cash">
-        <div class="panel">
-          <h2>الخزينة وحركة الأموال</h2>
+        <!-- CASH -->
+        <section class="page" id="cash">
+          <div class="page-heading">
+            <h2>الخزينة والسيولة</h2>
+            <p>متابعة رأس المال والتدفقات النقدية والسحوبات.</p>
+          </div>
           <div id="cashContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="expenses">
-        <div class="panel">
-          <h2>المصروفات</h2>
+        <!-- EXPENSES -->
+        <section class="page" id="expenses">
+          <div class="page-heading">
+            <h2>المصروفات</h2>
+            <p>تسجيل المصروفات وتصنيفها ومراجعتها.</p>
+          </div>
           <div id="expensesContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="inventory">
-        <div class="panel">
-          <h2>الجرد وحركة المخزون</h2>
-          <div id="inventoryContent"></div>
-        </div>
-      </section>
+        <!-- ACCOUNTING -->
+        <section class="page" id="accounting">
+          <div class="page-heading">
+            <h2>الحسابات والأرباح</h2>
+            <p>مراجعة الإيرادات والتكاليف والأرباح والالتزامات.</p>
+          </div>
+          <div id="accountingContent"></div>
+        </section>
 
-      <section class="page" id="reports">
-        <div class="panel">
-          <h2>التقارير المالية</h2>
+        <!-- REPORTS -->
+        <section class="page" id="reports">
+          <div class="page-heading">
+            <h2>التقارير والتحليلات</h2>
+            <p>تحليل أداء المشروع خلال الفترات المختلفة.</p>
+          </div>
           <div id="reportsContent"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="page" id="backup">
-        <div class="panel">
-          <h2>النسخ الاحتياطي</h2>
+        <!-- INVENTORY -->
+        <section class="page" id="inventory">
+          <div class="page-heading">
+            <h2>الجرد والتسويات</h2>
+            <p>مراجعة المخزون الفعلي وتسجيل فروق الجرد.</p>
+          </div>
+          <div id="inventoryContent"></div>
+        </section>
+
+        <!-- RETURNS -->
+        <section class="page" id="returns">
+          <div class="page-heading">
+            <h2>المرتجعات والتالف</h2>
+            <p>متابعة مرتجعات البيع والشراء والتالف.</p>
+          </div>
+          <div id="returnsContent"></div>
+        </section>
+
+        <!-- BACKUP -->
+        <section class="page" id="backup">
+          <div class="page-heading">
+            <h2>النسخ الاحتياطي</h2>
+            <p>تصدير نسخة من البيانات واستعادتها عند الحاجة.</p>
+          </div>
           <div id="backupContent"></div>
-        </div>
-      </section>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page" id="settings">
+          <div class="page-heading">
+            <h2>الإعدادات</h2>
+            <p>إعدادات التطبيق وبيانات النشاط.</p>
+          </div>
+          <div id="settingsContent"></div>
+        </section>
+
+      </div>
+
+      <footer class="app-footer">
+        <span>SAHABA V3</span>
+        <span>نظام إدارة الأعمال والمخزون</span>
+      </footer>
 
     </main>
+
   </div>
 
-  <script src="app.js"></script>
+  <!-- MOBILE OVERLAY -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="notificationArea" class="notification-area"></div>
+
+  <!-- APPLICATION SCRIPTS -->
+  <script src="./database.js"></script>
+  <script src="./helpers.js"></script>
+  <script src="./accounting.js"></script>
+  <script src="./inventory.js"></script>
+  <script src="./transactions.js"></script>
+  <script src="./cash.js"></script>
+  <script src="./dashboard.js"></script>
+  <script src="./pages.js"></script>
+  <script src="./backup.js"></script>
+  <script src="./app.js"></script>
+
 </body>
 </html>
