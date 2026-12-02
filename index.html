@@ -1,158 +1,174 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>SAHABA — إدارة مشروعك التجاري</title>
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="SAHABA - نظام إدارة الأعمال والمخزون والحسابات">
+  <title>SAHABA | إدارة المشروع</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand-block">
-        <h1 id="brandName" class="brand-title">SAHABA</h1>
-        <p id="brandSubtitle" class="brand-subtitle">إدارة المخزون والمبيعات والسيولة</p>
-      </div>
-      <div class="topbar-actions">
-        <button id="quickSaleBtn" class="btn btn-primary btn-sm" type="button">＋ بيع</button>
-        <button id="quickBackupBtn" class="btn btn-ghost btn-sm" type="button" title="نسخة احتياطية">↑</button>
-      </div>
-    </header>
+  <div class="app-layout">
 
-    <main id="viewContainer" class="view-container"></main>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">S</div>
+        <div>
+          <h2>SAHABA</h2>
+          <span>Business Manager V2</span>
+        </div>
+      </div>
 
-    <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-      <button class="nav-btn active" data-tab="dashboard" type="button">
-        <span class="nav-icon">⌂</span>
-        <span class="nav-label">الرئيسية</span>
-      </button>
-      <button class="nav-btn" data-tab="inventory" type="button">
-        <span class="nav-icon">▦</span>
-        <span class="nav-label">الأصناف</span>
-      </button>
-      <button class="nav-btn" data-tab="sales" type="button">
-        <span class="nav-icon">◫</span>
-        <span class="nav-label">المبيعات</span>
-      </button>
-      <button class="nav-btn" data-tab="cashflow" type="button">
-        <span class="nav-icon">⇄</span>
-        <span class="nav-label">السيولة</span>
-      </button>
-      <button class="nav-btn" data-tab="reports" type="button">
-        <span class="nav-icon">☰</span>
-        <span class="nav-label">التقارير</span>
-      </button>
-      <button class="nav-btn" data-tab="settings" type="button">
-        <span class="nav-icon">⚙</span>
-        <span class="nav-label">الإعدادات</span>
-      </button>
-    </nav>
+      <nav class="navigation">
+        <button class="nav-btn active" data-page="dashboard">لوحة التحكم</button>
+        <button class="nav-btn" data-page="products">الأصناف والمخزون</button>
+        <button class="nav-btn" data-page="sales">المبيعات</button>
+        <button class="nav-btn" data-page="purchases">المشتريات</button>
+        <button class="nav-btn" data-page="customers">العملاء والديون</button>
+        <button class="nav-btn" data-page="suppliers">الموردون</button>
+        <button class="nav-btn" data-page="cash">الخزينة</button>
+        <button class="nav-btn" data-page="expenses">المصروفات</button>
+        <button class="nav-btn" data-page="inventory">الجرد</button>
+        <button class="nav-btn" data-page="reports">التقارير</button>
+        <button class="nav-btn" data-page="backup">النسخ الاحتياطي</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>SAHABA V2.0</span>
+        <small>نظام إدارة المشروع</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="top-header">
+        <div>
+          <h1 id="pageTitle">لوحة التحكم</h1>
+          <p id="todayDate">إدارة ومتابعة مشروعك</p>
+        </div>
+        <div class="header-status">
+          <span class="status-dot"></span>
+          <span>النظام المحلي</span>
+        </div>
+      </header>
+
+      <section class="page active" id="dashboard">
+        <div class="welcome-panel">
+          <div>
+            <h2>مرحباً بك في SAHABA</h2>
+            <p>تابع مشروعك وأموالك ومخزونك من مكان واحد.</p>
+          </div>
+        </div>
+
+        <div class="stats">
+          <article class="stat-card">
+            <span>السيولة الحالية</span>
+            <strong id="cashBalance">0.00 ج.م</strong>
+          </article>
+          <article class="stat-card">
+            <span>قيمة المخزون بالتكلفة</span>
+            <strong id="stockValue">0.00 ج.م</strong>
+          </article>
+          <article class="stat-card">
+            <span>إجمالي المبيعات</span>
+            <strong id="totalSales">0.00 ج.م</strong>
+          </article>
+          <article class="stat-card">
+            <span>صافي الربح</span>
+            <strong id="netProfit">0.00 ج.م</strong>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel">
+            <h3>ملخص المخزون</h3>
+            <p>عدد الأصناف: <strong id="productCount">0</strong></p>
+            <p>أصناف تحتاج إعادة شراء: <strong id="lowStockCount">0</strong></p>
+          </section>
+
+          <section class="panel">
+            <h3>آخر العمليات</h3>
+            <div id="recentOperations">لا توجد عمليات مسجلة</div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="products">
+        <div class="panel">
+          <h2>إدارة الأصناف</h2>
+          <div id="productsContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="sales">
+        <div class="panel">
+          <h2>إدارة المبيعات</h2>
+          <div id="salesContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="purchases">
+        <div class="panel">
+          <h2>إدارة المشتريات</h2>
+          <div id="purchasesContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="customers">
+        <div class="panel">
+          <h2>العملاء والديون</h2>
+          <div id="customersContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="suppliers">
+        <div class="panel">
+          <h2>الموردون والمستحقات</h2>
+          <div id="suppliersContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="cash">
+        <div class="panel">
+          <h2>الخزينة وحركة الأموال</h2>
+          <div id="cashContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="expenses">
+        <div class="panel">
+          <h2>المصروفات</h2>
+          <div id="expensesContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="inventory">
+        <div class="panel">
+          <h2>الجرد وحركة المخزون</h2>
+          <div id="inventoryContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="reports">
+        <div class="panel">
+          <h2>التقارير المالية</h2>
+          <div id="reportsContent"></div>
+        </div>
+      </section>
+
+      <section class="page" id="backup">
+        <div class="panel">
+          <h2>النسخ الاحتياطي</h2>
+          <div id="backupContent"></div>
+        </div>
+      </section>
+
+    </main>
   </div>
-
-  <!-- نافذة تسجيل طلب بيع -->
-  <div id="saleModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
-    <div class="modal-backdrop" data-close-modal="saleModal"></div>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="saleModalTitle" class="section-title">تسجيل طلب بيع جديد</h2>
-        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="saleModal">✕</button>
-      </div>
-      <form id="saleForm" class="stack-form">
-        <label class="field">
-          <span>الصنف *</span>
-          <select id="saleProductId" required></select>
-        </label>
-        <div class="grid-2">
-          <label class="field">
-            <span>الكمية *</span>
-            <input id="saleQty" type="number" min="1" step="1" value="1" required />
-          </label>
-          <label class="field">
-            <span>سعر الوحدة *</span>
-            <input id="saleUnitPrice" type="number" min="0" step="0.01" value="0" required />
-          </label>
-        </div>
-        <div class="grid-2">
-          <label class="field">
-            <span>الخصم</span>
-            <input id="saleDiscount" type="number" min="0" step="0.01" value="0" />
-          </label>
-          <label class="field">
-            <span>الشحن</span>
-            <input id="saleShipping" type="number" min="0" step="0.01" value="0" />
-          </label>
-        </div>
-        <div class="grid-2">
-          <label class="field">
-            <span>قناة البيع</span>
-            <input id="saleChannel" type="text" placeholder="مثال: Instagram / Facebook" />
-          </label>
-          <label class="field">
-            <span>طريقة التحصيل</span>
-            <input id="salePaymentMethod" type="text" value="نقدي" />
-          </label>
-        </div>
-        <label class="field">
-          <span>حالة الطلب</span>
-          <select id="saleStatus">
-            <option value="delivered">تم التسليم (يضاف للسيولة)</option>
-            <option value="pending">قيد التجهيز</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>ملاحظة</span>
-          <input id="saleNote" type="text" placeholder="اختياري" />
-        </label>
-        <div id="salePreviewBox" class="preview-box"></div>
-        <div class="item-actions">
-          <button class="btn btn-primary" type="submit">حفظ الطلب</button>
-          <button class="btn btn-ghost" type="button" data-close-modal="saleModal">إلغاء</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- نافذة توريد كمية للمخزون -->
-  <div id="restockModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="restockModalTitle">
-    <div class="modal-backdrop" data-close-modal="restockModal"></div>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="restockModalTitle" class="section-title">توريد كمية جديدة للمخزون</h2>
-        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="restockModal">✕</button>
-      </div>
-      <p id="restockProductInfo" class="muted-text"></p>
-      <form id="restockForm" class="stack-form">
-        <input id="restockProductId" type="hidden" />
-        <div class="grid-2">
-          <label class="field">
-            <span>الكمية الموردة *</span>
-            <input id="restockQty" type="number" min="1" step="1" value="1" required />
-          </label>
-          <label class="field">
-            <span>تكلفة الوحدة في الدفعة *</span>
-            <input id="restockUnitCost" type="number" min="0" step="0.01" value="0" required />
-          </label>
-        </div>
-        <label class="checkbox-row">
-          <input id="restockDeductCash" type="checkbox" checked />
-          <span>خصم إجمالي تكلفة التوريد من السيولة الحالية</span>
-        </label>
-        <label class="field">
-          <span>ملاحظة</span>
-          <input id="restockNote" type="text" placeholder="اختياري" />
-        </label>
-        <div class="item-actions">
-          <button class="btn btn-primary" type="submit">تأكيد التوريد</button>
-          <button class="btn btn-ghost" type="button" data-close-modal="restockModal">إلغاء</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
