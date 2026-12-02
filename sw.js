@@ -1,33 +1,104 @@
-const CACHE_NAME = 'sahaba-cache-v3-3';
-const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './app.js',
-  './manifest.webmanifest',
-  './icon.svg'
+
+"use strict";
+
+/* =========================================
+   SAHABA V3
+   Service Worker
+   ========================================= */
+
+const CACHE_NAME = "sahaba-v3-cache";
+
+const APP_FILES = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./components.css",
+  "./responsive.css",
+  "./database.js",
+  "./helpers.js",
+  "./accounting.js",
+  "./inventory.js",
+  "./transactions.js",
+  "./cash.js",
+  "./dashboard.js",
+  "./pages.js",
+  "./backup.js",
+  "./app.js",
+  "./manifest.webmanifest",
+  "./icon.svg"
 ];
 
-self.addEventListener('install', (event) => {
+/* Install */
+
+self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then(function (cache) {
+        return cache.addAll(APP_FILES);
+      })
+      .then(function () {
+        return self.skipWaiting();
+      })
   );
 });
 
-self.addEventListener('activate', (event) => {
+/* Activate */
+
+self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-      )
-      .then(() => self.clients.claim())
+    caches.keys()
+      .then(function (cacheNames) {
+        return Promise.all(
+          cacheNames.map(function (cacheName) {
+            if (cacheName !== CACHE_NAME) {
+              return caches.delete(cacheName);
+            }
+          })
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+/* Fetch */
+
+self.addEventListener("fetch", function (event) {
+  if (event.request.method !== "GET") {
+    return;
+  }
+
+  const requestURL = new URL(event.request.url);
+
+  if (requestURL.origin !== self.location.origin) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.match(event.request)
+      .then(function (cachedResponse) {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        return fetch(event.request)
+          .then(function (response) {
+            if (
+              response &&
+              response.status === 200 &&
+              response.type === "basic"
+            ) {
+              const responseClone = response.clone();
+
+              caches.open(CACHE_NAME)
+                .then(function (cache) {
+                  cache.put(event.request, responseClone);
+                });
+            }
+
+            return response;
+          });
+      })
   );
 });
