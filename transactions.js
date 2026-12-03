@@ -1,412 +1,250 @@
-
-"use strict";
-
-/* =========================================
-   SAHABA V3
-   Transactions Engine
-   Sales - Purchases - Returns
-   ========================================= */
-
-window.Sahaba = window.Sahaba || {};
-
 (function () {
+  const { uid, today, num, round2 } = window.SahabaHelpers;
 
-  const H = window.Sahaba.helpers;
-  const I = window.Sahaba.inventory;
+  function createSale({ date, customerId, items, discount, paid, note }) {
+    const db = window.SahabaDB.getDB();
+    if (!customerId) return { ok: false, error: 'اختر العميل أولاً' };
+    if (!items || items.length === 0) return { ok: false, error: 'أضف منتجاً واحداً على الأقل' };
 
-  if (!H || !I) {
-    throw new Error("تعذر تحميل أدوات العمليات والمخزون");
-  }
-
-  function getDB() {
-    return window.Sahaba.database.load();
-  }
-
-  function save(db) {
-    window.Sahaba.database.save(db);
-  }
-
-  function round(value) {
-    return H.roundMoney(value);
-  }
-
-  function getPerson(db, type, id) {
-    const list = type === "customer"
-      ? db.customers
-      : db.suppliers;
-
-    if (!id) return null;
-
-    const person = H.findById(list, id);
-
-    if (!person) {
-      throw new Error("العميل أو المورد غير موجود");
-    }
-
-    return person;
-  }
-
-  function normalizeItems(items) {
-    if (!Array.isArray(items) || items.length === 0) {
-      throw new Error("أضف منتجًا واحدًا على الأقل");
-    }
-
-    return items.map(function (item) {
-      return {
-        productId: H.validText(item.productId, "المنتج"),
-        quantity: H.positiveNumber(item.quantity, "الكمية"),
-        price: H.validNumber(item.price, "السعر")
-      };
-    });
-  }
-
-  function calculateTotal(items) {
-    return round(items.reduce(function (sum, item) {
-      return sum + item.quantity * item.price;
-    }, 0));
-  }
-
-  // إضافة عميل أو مورد
-  function addPerson(type, data) {
-    const db = getDB();
-
-    const list = type === "customer"
-      ? db.customers
-      : db.suppliers;
-
-    const name = H.validText(data.name, "الاسم");
-
-    const person = {
-      id: H.createId(type === "customer" ? "CUS" : "SUP"),
-      name,
-      phone: String(data.phone || "").trim(),
-      address: String(data.address || "").trim(),
-      notes: String(data.notes || "").trim(),
-      openingBalance: H.validNumber(
-        data.openingBalance || 0,
-        "الرصيد الافتتاحي"
-      ),
-      createdAt: H.currentDateTime()
-    };
-
-    list.push(person);
-    save(db);
-
-    return person;
-  }
-
-  function addCustomer(data) {
-    return addPerson("customer", data);
-  }
-
-  function addSupplier(data) {
-    return addPerson("supplier", data);
-  }
-
-  // تسجيل عملية بيع
-  function addSale(data) {
-    const db = getDB();
-    const items = normalizeItems(data.items);
-
-    if (data.customerId) {
-      getPerson(db, "customer", data.customerId);
-    }
-
-    const paid = H.validNumber(data.paid || 0, "المدفوع");
-
-    const saleItems = [];
-    let total = 0;
-    let costTotal = 0;
-
-    // التحقق من جميع المنتجات والكميات قبل تعديل المخزون
-    items.forEach(function (item) {
-      const product = H.findById(db.products, item.productId);
-
-      if (!product) {
-        throw new Error("يوجد منتج غير موجود");
+    // Validate stock first
+    for (const it of items) {
+      const p = db.products.find((x) => x.id === it.productId);
+      if (!p) return { ok: false, error: 'منتج غير موجود' };
+      if (num(it.qty) <= 0) return { ok: false, error: 'الكمية يجب أن تكون أكبر من صفر' };
+      if (p.qty < num(it.qty)) {
+        return { ok: false, error: `الكمية المتاحة من (${p.name}) هي ${p.qty} فقط` };
       }
+    }
 
-      if (item.quantity > H.validNumber(product.stock || 0)) {
-        throw new Error("المخزون غير كافٍ للمنتج: " + product.name);
-      }
+    const invoiceNo = String(db.counters.sale++);
+    const saleId = uid('sal');
+    const saleDate = date || today();
+    let subtotal = 0;
+    let cogs = 0;
+    const finalItems = [];
 
-      const lineTotal = round(item.quantity * item.price);
-      const unitCost = H.validNumber(product.averageCost || 0);
-
-      total += lineTotal;
-      costTotal += item.quantity * unitCost;
-
-      saleItems.push({
-        productId: product.id,
-        productName: product.name,
-        quantity: item.quantity,
-        price: item.price,
-        unitCost,
-        total: lineTotal,
-        costTotal: round(item.quantity * unitCost)
+    for (const it of items) {
+      const res = window.SahabaInventory.applySaleStock(
+        it.productId, it.qty, saleId, `فاتورة بيع #${invoiceNo}`, saleDate
+      );
+      if (!res.ok) return res;
+      const p = db.products.find((x) => x.id === it.productId);
+      const lineTotal = round2(num(it.qty) * num(it.price));
+      const lineCogs = round2(num(it.qty) * num(res.unitCost));
+      subtotal += lineTotal;
+      cogs += lineCogs;
+      finalItems.push({
+        productId: p.id,
+        name: p.name,
+        qty: num(it.qty),
+        price: num(it.price),
+        unitCost: num(res.unitCost),
+        total: lineTotal
       });
-    });
-
-    total = round(total);
-    costTotal = round(costTotal);
-
-    if (paid > total) {
-      throw new Error("المبلغ المدفوع أكبر من إجمالي الفاتورة");
     }
 
-    // تعديل المخزون بعد اكتمال التحقق
-    saleItems.forEach(function (item) {
-      I.removeStock(item.productId, item.quantity, db);
-    });
+    subtotal = round2(subtotal);
+    const disc = Math.max(0, round2(num(discount)));
+    const total = Math.max(0, round2(subtotal - disc));
+    const paidAmt = Math.min(total, Math.max(0, round2(num(paid))));
+    const remaining = round2(total - paidAmt);
+    const profit = round2(total - cogs);
 
     const sale = {
-      id: H.createId("SAL"),
-      invoiceNumber: "SAL-" + Date.now(),
-      customerId: data.customerId || null,
-      customerName: data.customerId
-        ? getPerson(db, "customer", data.customerId).name
-        : "عميل نقدي",
-      items: saleItems,
+      id: saleId,
+      invoiceNo,
+      date: saleDate,
+      customerId,
+      items: finalItems,
+      subtotal,
+      discount: disc,
       total,
-      paid,
-      remaining: round(total - paid),
-      costTotal,
-      profit: round(total - costTotal),
-      paymentMethod: data.paymentMethod || "cash",
-      notes: String(data.notes || ""),
-      date: data.date || H.currentDateTime(),
-      createdAt: H.currentDateTime()
+      paid: paidAmt,
+      remaining,
+      cogs: round2(cogs),
+      profit,
+      note: note || ''
     };
 
     db.sales.push(sale);
-
-    save(db);
-
-    return sale;
-  }
-
-  // تسجيل عملية شراء
-  function addPurchase(data) {
-    const db = getDB();
-    const items = normalizeItems(data.items);
-
-    if (!data.supplierId) {
-      throw new Error("اختر المورد");
+    if (paidAmt > 0) {
+      window.SahabaCash.recordCash({
+        date: saleDate,
+        type: 'sale_payment',
+        amount: paidAmt,
+        partyId: customerId,
+        refId: saleId,
+        description: `دفعة فاتورة بيع #${invoiceNo}`
+      }, true);
     }
 
-    const supplier = getPerson(
-      db,
-      "supplier",
-      data.supplierId
-    );
+    window.SahabaDB.save(db);
+    return { ok: true, sale };
+  }
 
-    const paid = H.validNumber(data.paid || 0, "المدفوع");
+  function createPurchase({ date, supplierId, items, paid, note }) {
+    const db = window.SahabaDB.getDB();
+    if (!supplierId) return { ok: false, error: 'اختر المورد أولاً' };
+    if (!items || items.length === 0) return { ok: false, error: 'أضف منتجاً واحداً على الأقل' };
 
-    const purchaseItems = [];
-
-    let total = 0;
-
-    items.forEach(function (item) {
-      const product = H.findById(db.products, item.productId);
-
-      if (!product) {
-        throw new Error("يوجد منتج غير موجود");
+    for (const it of items) {
+      if (num(it.qty) <= 0 || num(it.price) < 0) {
+        return { ok: false, error: 'تأكد من صحة الكميات وأسعار الشراء' };
       }
+    }
 
-      const lineTotal = round(item.quantity * item.price);
+    const invoiceNo = String(db.counters.purchase++);
+    const purId = uid('pur');
+    const purDate = date || today();
+    let total = 0;
+    const finalItems = [];
 
+    for (const it of items) {
+      const p = db.products.find((x) => x.id === it.productId);
+      if (!p) return { ok: false, error: 'منتج غير موجود' };
+      const lineTotal = round2(num(it.qty) * num(it.price));
       total += lineTotal;
-
-      purchaseItems.push({
-        productId: product.id,
-        productName: product.name,
-        quantity: item.quantity,
-        price: item.price,
+      finalItems.push({
+        productId: p.id,
+        name: p.name,
+        qty: num(it.qty),
+        price: num(it.price),
         total: lineTotal
       });
-    });
-
-    total = round(total);
-
-    if (paid > total) {
-      throw new Error("المدفوع أكبر من إجمالي الفاتورة");
     }
 
-    purchaseItems.forEach(function (item) {
-      I.addStock(
-        item.productId,
-        item.quantity,
-        item.price,
-        db
+    total = round2(total);
+    const paidAmt = Math.min(total, Math.max(0, round2(num(paid))));
+    const remaining = round2(total - paidAmt);
+
+    if (paidAmt > 0) {
+      const cashBal = window.SahabaAccounting.getCashSummary('all').balance;
+      if (paidAmt > cashBal) {
+        return { ok: false, error: `رصيد الخزنة الحالي (${window.SahabaHelpers.money(cashBal)}) لا يكفي لدفع ${window.SahabaHelpers.money(paidAmt)}` };
+      }
+    }
+
+    for (const it of finalItems) {
+      window.SahabaInventory.applyPurchaseStock(
+        it.productId, it.qty, it.price, purId, `فاتورة شراء #${invoiceNo}`, purDate
       );
-    });
+    }
 
     const purchase = {
-      id: H.createId("PUR"),
-      invoiceNumber: "PUR-" + Date.now(),
-      supplierId: supplier.id,
-      supplierName: supplier.name,
-      items: purchaseItems,
+      id: purId,
+      invoiceNo,
+      date: purDate,
+      supplierId,
+      items: finalItems,
       total,
-      paid,
-      remaining: round(total - paid),
-      paymentMethod: data.paymentMethod || "cash",
-      notes: String(data.notes || ""),
-      date: data.date || H.currentDateTime(),
-      createdAt: H.currentDateTime()
+      paid: paidAmt,
+      remaining,
+      note: note || ''
     };
-
     db.purchases.push(purchase);
 
-    save(db);
+    if (paidAmt > 0) {
+      window.SahabaCash.recordCash({
+        date: purDate,
+        type: 'purchase_payment',
+        amount: paidAmt,
+        partyId: supplierId,
+        refId: purId,
+        description: `دفعة فاتورة شراء #${invoiceNo}`
+      }, true);
+    }
 
-    return purchase;
+    window.SahabaDB.save(db);
+    return { ok: true, purchase };
   }
 
-  // مرتجع مبيعات
-  function addSalesReturn(data) {
-    const db = getDB();
+  function createReturn({ type, refInvoiceId, productId, qty, note, date }) {
+    const db = window.SahabaDB.getDB();
+    const q = num(qty);
+    if (q <= 0) return { ok: false, error: 'الكمية المرتجعة يجب أن تكون أكبر من صفر' };
 
-    const sale = H.findById(db.sales, data.saleId);
+    const retDate = date || today();
+    const retId = uid('ret');
 
-    if (!sale) {
-      throw new Error("فاتورة البيع غير موجودة");
+    if (type === 'sale_return') {
+      const sale = db.sales.find((s) => s.id === refInvoiceId);
+      if (!sale) return { ok: false, error: 'فاتورة البيع غير موجودة' };
+      const item = sale.items.find((i) => i.productId === productId);
+      if (!item) return { ok: false, error: 'المنتج غير موجود في هذه الفاتورة' };
+
+      const alreadyReturned = db.returns
+        .filter((r) => r.type === 'sale_return' && r.refInvoiceId === sale.id)
+        .reduce((sum, r) => {
+          const ri = r.items.find((x) => x.productId === productId);
+          return sum + (ri ? num(ri.qty) : 0);
+        }, 0);
+
+      if (q > num(item.qty) - alreadyReturned) {
+        return { ok: false, error: `الحد الأقصى المتاح للإرجاع هو ${num(item.qty) - alreadyReturned}` };
+      }
+
+      const lineTotal = round2(q * num(item.price));
+      window.SahabaInventory.applySaleReturnStock(
+        productId, q, item.unitCost, retId, `مرتجع مبيعات من فاتورة #${sale.invoiceNo}`, retDate
+      );
+
+      db.returns.push({
+        id: retId,
+        returnNo: String(db.counters.return++),
+        date: retDate,
+        type: 'sale_return',
+        refInvoiceId: sale.id,
+        refInvoiceNo: sale.invoiceNo,
+        partyId: sale.customerId,
+        items: [{ productId, name: item.name, qty: q, price: item.price, unitCost: item.unitCost, total: lineTotal }],
+        total: lineTotal,
+        note: note || ''
+      });
+      window.SahabaDB.save(db);
+      return { ok: true };
+    } else {
+      const pur = db.purchases.find((p) => p.id === refInvoiceId);
+      if (!pur) return { ok: false, error: 'فاتورة الشراء غير موجودة' };
+      const item = pur.items.find((i) => i.productId === productId);
+      if (!item) return { ok: false, error: 'المنتج غير موجود في هذه الفاتورة' };
+
+      const alreadyReturned = db.returns
+        .filter((r) => r.type === 'purchase_return' && r.refInvoiceId === pur.id)
+        .reduce((sum, r) => {
+          const ri = r.items.find((x) => x.productId === productId);
+          return sum + (ri ? num(ri.qty) : 0);
+        }, 0);
+
+      if (q > num(item.qty) - alreadyReturned) {
+        return { ok: false, error: `الحد الأقصى المتاح للإرجاع هو ${num(item.qty) - alreadyReturned}` };
+      }
+
+      const res = window.SahabaInventory.applyPurchaseReturnStock(
+        productId, q, item.price, retId, `مرتجع مشتريات من فاتورة #${pur.invoiceNo}`, retDate
+      );
+      if (!res.ok) return res;
+
+      const lineTotal = round2(q * num(item.price));
+      db.returns.push({
+        id: retId,
+        returnNo: String(db.counters.return++),
+        date: retDate,
+        type: 'purchase_return',
+        refInvoiceId: pur.id,
+        refInvoiceNo: pur.invoiceNo,
+        partyId: pur.supplierId,
+        items: [{ productId, name: item.name, qty: q, price: item.price, total: lineTotal }],
+        total: lineTotal,
+        note: note || ''
+      });
+      window.SahabaDB.save(db);
+      return { ok: true };
     }
-
-    const product = H.findById(db.products, data.productId);
-
-    if (!product) {
-      throw new Error("المنتج غير موجود");
-    }
-
-    const originalItem = sale.items.find(function (item) {
-      return item.productId === data.productId;
-    });
-
-    if (!originalItem) {
-      throw new Error("المنتج غير موجود في الفاتورة");
-    }
-
-    const qty = H.positiveNumber(data.quantity, "كمية المرتجع");
-
-    const alreadyReturned = db.salesReturns
-      .filter(function (item) {
-        return item.saleId === sale.id &&
-          item.productId === product.id;
-      })
-      .reduce(function (sum, item) {
-        return sum + item.quantity;
-      }, 0);
-
-    if (alreadyReturned + qty > originalItem.quantity) {
-      throw new Error("كمية المرتجع أكبر من الكمية المباعة المتبقية");
-    }
-
-    const total = round(qty * originalItem.price);
-    const costTotal = round(qty * originalItem.unitCost);
-
-    I.returnFromCustomer(
-      product.id,
-      qty,
-      originalItem.unitCost,
-      db
-    );
-
-    const returned = {
-      id: H.createId("SRT"),
-      saleId: sale.id,
-      productId: product.id,
-      productName: product.name,
-      quantity: qty,
-      price: originalItem.price,
-      total,
-      costTotal,
-      date: H.currentDateTime(),
-      notes: String(data.notes || "")
-    };
-
-    db.salesReturns.push(returned);
-
-    save(db);
-
-    return returned;
   }
 
-  // مرتجع مشتريات
-  function addPurchaseReturn(data) {
-    const db = getDB();
-
-    const purchase = H.findById(db.purchases, data.purchaseId);
-
-    if (!purchase) {
-      throw new Error("فاتورة الشراء غير موجودة");
-    }
-
-    const product = H.findById(db.products, data.productId);
-
-    if (!product) {
-      throw new Error("المنتج غير موجود");
-    }
-
-    const originalItem = purchase.items.find(function (item) {
-      return item.productId === data.productId;
-    });
-
-    if (!originalItem) {
-      throw new Error("المنتج غير موجود في الفاتورة");
-    }
-
-    const qty = H.positiveNumber(data.quantity, "كمية المرتجع");
-
-    const alreadyReturned = db.purchaseReturns
-      .filter(function (item) {
-        return item.purchaseId === purchase.id &&
-          item.productId === product.id;
-      })
-      .reduce(function (sum, item) {
-        return sum + item.quantity;
-      }, 0);
-
-    if (alreadyReturned + qty > originalItem.quantity) {
-      throw new Error("كمية المرتجع أكبر من الكمية المشتراة المتبقية");
-    }
-
-    const total = round(qty * originalItem.price);
-
-    const result = I.returnToSupplier(
-      product.id,
-      qty,
-      db
-    );
-
-    const returned = {
-      id: H.createId("PRT"),
-      purchaseId: purchase.id,
-      productId: product.id,
-      productName: product.name,
-      quantity: qty,
-      price: originalItem.price,
-      total,
-      costTotal: result.totalCost,
-      date: H.currentDateTime(),
-      notes: String(data.notes || "")
-    };
-
-    db.purchaseReturns.push(returned);
-
-    save(db);
-
-    return returned;
-  }
-
-  // إتاحة العمليات
-  window.Sahaba.transactions = {
-    addCustomer,
-    addSupplier,
-    addSale,
-    addPurchase,
-    addSalesReturn,
-    addPurchaseReturn
+  window.SahabaTransactions = {
+    createSale,
+    createPurchase,
+    createReturn
   };
-
 })();
