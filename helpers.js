@@ -1,221 +1,107 @@
-
-"use strict";
-
-/* =========================================
-   SAHABA V3
-   Helpers & Validation Engine
-   Version: 3.0
-   ========================================= */
-
-window.Sahaba = window.Sahaba || {};
-
 (function () {
-
-  // تحويل القيمة إلى رقم والتحقق منها
-  function toNumber(value) {
-    if (typeof value === "string") {
-      value = value.trim().replace(/,/g, "");
-    }
-
-    if (value === "" || value === null || value === undefined) {
-      return 0;
-    }
-
-    const number = Number(value);
-
-    if (!Number.isFinite(number)) {
-      throw new Error("القيمة المدخلة ليست رقمًا صحيحًا");
-    }
-
-    return number;
+  function uid(prefix = 'id') {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   }
 
-  // رقم غير سالب
-  function validNumber(value, fieldName = "القيمة") {
-    const number = toNumber(value);
-
-    if (number < 0) {
-      throw new Error(fieldName + " لا يمكن أن تكون سالبة");
-    }
-
-    return number;
-  }
-
-  // رقم موجب أكبر من صفر
-  function positiveNumber(value, fieldName = "القيمة") {
-    const number = validNumber(value, fieldName);
-
-    if (number <= 0) {
-      throw new Error(fieldName + " يجب أن تكون أكبر من صفر");
-    }
-
-    return number;
-  }
-
-  // التحقق من النص
-  function validText(value, fieldName = "النص") {
-    const text = String(value ?? "").trim();
-
-    if (!text) {
-      throw new Error(fieldName + " مطلوب");
-    }
-
-    return text;
-  }
-
-  // تنسيق العملة
-  function money(value) {
-    const number = toNumber(value);
-
-    return new Intl.NumberFormat("ar-EG", {
-      style: "currency",
-      currency: "EGP",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(number);
-  }
-
-  // تنسيق الأرقام
-  function numberFormat(value, decimals = 2) {
-    const number = toNumber(value);
-
-    return new Intl.NumberFormat("ar-EG", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: decimals
-    }).format(number);
-  }
-
-  // إنشاء رقم تعريفي فريد
-  function createId(prefix = "ID") {
-    const random = Math.random().toString(36).slice(2, 8);
-    const time = Date.now().toString(36);
-
-    return prefix + "-" + time + "-" + random;
-  }
-
-  // التاريخ الحالي
   function today() {
-    const date = new Date();
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return year + "-" + month + "-" + day;
+    return new Date().toISOString().slice(0, 10);
   }
 
-  // الوقت الحالي
-  function currentDateTime() {
-    return new Date().toISOString();
+  function num(val) {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
   }
 
-  // تنسيق التاريخ
-  function formatDate(value) {
-    if (!value) return "-";
+  function round2(val) {
+    return Math.round((num(val) + Number.EPSILON) * 100) / 100;
+  }
 
-    const date = new Date(value);
+  function money(val, currency) {
+    const cur = currency || (window.SahabaDB.getDB().settings.currency || 'ج.م');
+    const formatted = round2(val).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return `${formatted} ${cur}`;
+  }
 
-    if (Number.isNaN(date.getTime())) {
-      return "-";
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toast(msg, type = 'success') {
+    const box = document.getElementById('toastContainer');
+    if (!box) return;
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 3200);
+  }
+
+  function openModal(title, bodyHTML, footerHTML = '') {
+    const backdrop = document.getElementById('modalBackdrop');
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHTML;
+    document.getElementById('modalFooter').innerHTML = footerHTML;
+    backdrop.classList.add('open');
+  }
+
+  function closeModal() {
+    const backdrop = document.getElementById('modalBackdrop');
+    backdrop.classList.remove('open');
+    document.getElementById('modalBody').innerHTML = '';
+    document.getElementById('modalFooter').innerHTML = '';
+  }
+
+  function isDateInPeriod(dateStr, period) {
+    if (!period || period === 'all') return true;
+    if (!dateStr) return false;
+    const target = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (period === 'today') {
+      return target.getTime() === todayDate.getTime();
     }
-
-    return new Intl.DateTimeFormat("ar-EG", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).format(date);
-  }
-
-  // التحقق من صحة التاريخ
-  function validDate(value, fieldName = "التاريخ") {
-    if (!value) {
-      throw new Error(fieldName + " مطلوب");
+    if (period === 'week') {
+      const weekAgo = new Date(todayDate);
+      weekAgo.setDate(weekAgo.getDate() - 6);
+      return target >= weekAgo && target <= todayDate;
     }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      throw new Error(fieldName + " غير صحيح");
+    if (period === 'month') {
+      return target.getFullYear() === todayDate.getFullYear() && target.getMonth() === todayDate.getMonth();
     }
-
-    return value;
+    return true;
   }
 
-  // حماية النص عند استخدامه داخل HTML
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, function (char) {
-      const entities = {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      };
-
-      return entities[char];
-    });
-  }
-
-  // حساب النسبة المئوية
-  function percentage(part, total) {
-    const p = validNumber(part, "الجزء");
-    const t = validNumber(total, "الإجمالي");
-
-    if (t === 0) return 0;
-
-    return (p / t) * 100;
-  }
-
-  // التقريب إلى منزلتين عشريتين
-  function roundMoney(value) {
-    const number = validNumber(value);
-
-    return Math.round((number + Number.EPSILON) * 100) / 100;
-  }
-
-  // البحث عن عنصر باستخدام المعرف
-  function findById(items, id) {
-    if (!Array.isArray(items)) return null;
-
-    return items.find(function (item) {
-      return item && item.id === id;
-    }) || null;
-  }
-
-  // ترتيب العمليات من الأحدث للأقدم
-  function sortNewest(items, dateField = "date") {
-    if (!Array.isArray(items)) return [];
-
-    return [...items].sort(function (a, b) {
-      return new Date(b[dateField] || 0) -
-             new Date(a[dateField] || 0);
-    });
-  }
-
-  // نسخ عميق للبيانات
-  function cloneData(data) {
-    return JSON.parse(JSON.stringify(data));
-  }
-
-  // إتاحة الأدوات لباقي الملفات
-  window.Sahaba.helpers = {
-    toNumber,
-    validNumber,
-    positiveNumber,
-    validText,
-    money,
-    numberFormat,
-    createId,
-    today,
-    currentDateTime,
-    formatDate,
-    validDate,
-    escapeHTML,
-    percentage,
-    roundMoney,
-    findById,
-    sortNewest,
-    cloneData
+  const CASH_TYPE_LABELS = {
+    capital_in: 'رأس مال مضاف',
+    sale_payment: 'دفعة فاتورة بيع',
+    customer_collection: 'تحصيل من عميل',
+    other_income: 'إيرادات أخرى',
+    supplier_refund: 'استلام مستحقات من مورد',
+    purchase_payment: 'دفعة فاتورة شراء',
+    supplier_payment: 'سداد لمورد',
+    expense: 'مصروفات',
+    owner_draw: 'مسحوبات شخصية',
+    customer_refund: 'رد أموال لعميل'
   };
 
+  const MOVEMENT_LABELS = {
+    initial: 'رصيد افتتاحي',
+    purchase: 'شراء',
+    sale: 'بيع',
+    sale_return: 'مرتجع عميل',
+    purchase_return: 'مرتجع لمورد',
+    adjustment: 'تسوية / جرد'
+  };
+
+  window.SahabaHelpers = {
+    uid, today, num, round2, money, esc, toast, openModal, closeModal, isDateInPeriod,
+    CASH_TYPE_LABELS, MOVEMENT_LABELS
+  };
 })();
