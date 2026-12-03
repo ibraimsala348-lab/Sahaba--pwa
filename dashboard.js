@@ -1,262 +1,124 @@
-
-"use strict";
-
-/* =========================================
-   SAHABA V3
-   Dashboard Module
-   ========================================= */
-
 (function () {
-  window.Sahaba = window.Sahaba || {};
+  const { money, esc, CASH_TYPE_LABELS } = window.SahabaHelpers;
 
-  const helpers = window.Sahaba.helpers;
-  const accounting = window.Sahaba.accounting;
-  const inventory = window.Sahaba.inventory;
-  const cash = window.Sahaba.cash;
-  const database = window.Sahaba.database;
-
-  function getDatabase() {
-    if (!database || typeof database.load !== "function") {
-      throw new Error("Database module is not available.");
-    }
-
-    return database.load();
+  function renderSalesPurchasesSVG(salesTotal, purchasesTotal, expensesTotal, profitTotal) {
+    const vals = [
+      { label: 'المبيعات', value: Math.max(0, salesTotal), color: '#059669' },
+      { label: 'المشتريات', value: Math.max(0, purchasesTotal), color: '#2563eb' },
+      { label: 'المصروفات', value: Math.max(0, expensesTotal), color: '#d97706' },
+      { label: 'صافي الربح', value: Math.max(0, profitTotal), color: '#0f172a' }
+    ];
+    const maxVal = Math.max(100, ...vals.map((v) => v.value));
+    const bars = vals.map((v, idx) => {
+      const h = Math.round((v.value / maxVal) * 120);
+      const x = 30 + idx * 95;
+      const y = 140 - h;
+      return `
+        <g>
+          <rect x="${x}" y="${y}" width="46" height="${h}" rx="6" fill="${v.color}"></rect>
+          <text x="${x + 23}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${Math.round(v.value).toLocaleString('en-US')}</text>
+          <text x="${x + 23}" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">${v.label}</text>
+        </g>
+      `;
+    }).join('');
+    return `
+      <svg viewBox="0 0 420 175" style="width:100%;height:auto;max-height:210px;display:block;">
+        <line x1="15" y1="140" x2="405" y2="140" stroke="#e2e8f0" stroke-width="1.5"></line>
+        ${bars}
+      </svg>
+    `;
   }
 
-  function getDashboardData(db) {
-    db = db || getDatabase();
+  function render() {
+    const db = window.SahabaDB.getDB();
+    const ov = window.SahabaAccounting.getFinancialOverview();
+    const lowStock = db.products.filter((p) => p.qty <= p.minQty);
+    const totalPurchases = db.purchases.reduce((a, b) => a + Number(b.total || 0), 0);
+    const recentCash = [...db.cashTransactions].slice(-6).reverse();
 
-    const financial = accounting.getFinancialSummary(db);
-    const stock = inventory.getInventoryReport(db);
-    const cashReport = cash.getCashReport(db);
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">رصيد الخزنة الحالي</span>
+          <span class="kpi-value positive">${money(ov.cashBalance)}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">قيمة المخزون الموجود</span>
+          <span class="kpi-value info">${money(ov.inventoryValue)}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">إجمالي المبيعات (صافي)</span>
+          <span class="kpi-value">${money(ov.revenue)}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">صافي الربح</span>
+          <span class="kpi-value ${ov.netProfit >= 0 ? 'positive' : 'negative'}">${money(ov.netProfit)}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">عدد المنتجات</span>
+          <span class="kpi-value">${db.products.length}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">منتجات منخفضة المخزون</span>
+          <span class="kpi-value ${lowStock.length > 0 ? 'warning' : 'positive'}">${lowStock.length}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">إجمالي ديون العملاء</span>
+          <span class="kpi-value info">${money(ov.customerReceivables)}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">إجمالي ديون الموردين</span>
+          <span class="kpi-value negative">${money(ov.supplierPayables)}</span>
+        </div>
+      </div>
 
-    const totalSales = accounting.getNetSales(db);
-    const netProfit = accounting.getNetProfit(db);
-    const customerDebts = accounting.getCustomerDebts(db);
-    const supplierDebts = accounting.getSupplierDebts(db);
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">ملخص حركة البيع والشراء والأرباح</span>
+            <button class="btn btn-sm btn-primary" data-action="quick-sale">+ فاتورة بيع</button>
+          </div>
+          ${renderSalesPurchasesSVG(ov.revenue, totalPurchases, ov.totalExpenses, ov.netProfit)}
+        </div>
 
-    const products = db.products || [];
-    const lowStock = inventory.getLowStockProducts(db);
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">تنبيهات المخزون المنخفض</span>
+            <button class="btn btn-sm btn-outline" data-nav="inventory">إدارة المخزون</button>
+          </div>
+          ${lowStock.length === 0
+            ? '<div class="empty-state">كل المنتجات متوفرة بكميات آمنة</div>'
+            : `<div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المتاح</th><th>حد التنبيه</th></tr></thead><tbody>
+                ${lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td><span class="badge badge-danger">${p.qty}</span></td><td>${p.minQty}</td></tr>`).join('')}
+               </tbody></table></div>`
+          }
+        </div>
+      </div>
 
-    return {
-      cashBalance: cashReport.balance || 0,
-      stockValue: stock.totalValue || 0,
-      totalSales: totalSales || 0,
-      netProfit: netProfit || 0,
-
-      productCount: products.length,
-      lowStockCount: lowStock.length,
-
-      customerDebts: customerDebts || 0,
-      supplierDebts: supplierDebts || 0,
-
-      financial: financial,
-      stock: stock,
-      cash: cashReport,
-
-      recentOperations: getRecentOperations(db)
-    };
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">آخر العمليات المالية بالخزنة</span>
+          <button class="btn btn-sm btn-outline" data-nav="cash">عرض الخزنة</button>
+        </div>
+        ${recentCash.length === 0
+          ? '<div class="empty-state">لا توجد عمليات مالية بعد</div>'
+          : `<div class="table-wrap"><table>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th></tr></thead>
+              <tbody>
+                ${recentCash.map((t) => `
+                  <tr>
+                    <td>${esc(t.date)}</td>
+                    <td><span class="badge ${t.direction === 'in' ? 'badge-success' : 'badge-danger'}">${esc(CASH_TYPE_LABELS[t.type] || t.type)}</span></td>
+                    <td>${esc(t.description)}</td>
+                    <td style="font-weight:700;color:${t.direction === 'in' ? 'var(--primary)' : 'var(--danger)'}">${t.direction === 'in' ? '+' : '-'}${money(t.amount)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table></div>`
+        }
+      </div>
+    `;
   }
 
-  function getRecentOperations(db) {
-    const operations = [];
-
-    (db.sales || []).forEach(function (item) {
-      operations.push({
-        type: "sale",
-        title: "فاتورة بيع",
-        date: item.date || item.createdAt,
-        amount: Number(item.total) || 0,
-        reference: item.invoiceNumber || item.id
-      });
-    });
-
-    (db.purchases || []).forEach(function (item) {
-      operations.push({
-        type: "purchase",
-        title: "فاتورة شراء",
-        date: item.date || item.createdAt,
-        amount: Number(item.total) || 0,
-        reference: item.invoiceNumber || item.id
-      });
-    });
-
-    (db.expenses || []).forEach(function (item) {
-      operations.push({
-        type: "expense",
-        title: "مصروف",
-        date: item.date || item.createdAt,
-        amount: Number(item.amount) || 0,
-        reference: item.description || item.id
-      });
-    });
-
-    (db.collections || []).forEach(function (item) {
-      operations.push({
-        type: "collection",
-        title: "تحصيل من عميل",
-        date: item.date || item.createdAt,
-        amount: Number(item.amount) || 0,
-        reference: item.customerName || item.customerId || item.id
-      });
-    });
-
-    operations.sort(function (a, b) {
-      return new Date(b.date || 0) - new Date(a.date || 0);
-    });
-
-    return operations.slice(0, 8);
-  }
-
-  function setText(id, value) {
-    const element = document.getElementById(id);
-
-    if (!element) return;
-
-    element.textContent = value;
-  }
-
-  function formatMoney(value) {
-    if (helpers && typeof helpers.money === "function") {
-      return helpers.money(value);
-    }
-
-    return Number(value || 0).toFixed(2) + " ج.م";
-  }
-
-  function formatDate(value) {
-    if (!value) return "—";
-
-    if (helpers && typeof helpers.formatDate === "function") {
-      return helpers.formatDate(value);
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) return "—";
-
-    return date.toLocaleDateString("ar-EG");
-  }
-
-  function renderRecentOperations(operations) {
-    const container = document.getElementById("recentOperations");
-
-    if (!container) return;
-
-    if (!operations || operations.length === 0) {
-      container.textContent = "لا توجد عمليات مسجلة حتى الآن.";
-      return;
-    }
-
-    container.innerHTML = "";
-
-    operations.forEach(function (operation) {
-      const row = document.createElement("div");
-      row.className = "recent-operation";
-
-      const info = document.createElement("div");
-      info.className = "recent-operation-info";
-
-      const title = document.createElement("strong");
-      title.textContent = operation.title;
-
-      const reference = document.createElement("span");
-      reference.textContent = String(operation.reference || "بدون رقم");
-
-      info.appendChild(title);
-      info.appendChild(reference);
-
-      const details = document.createElement("div");
-      details.className = "recent-operation-details";
-
-      const amount = document.createElement("strong");
-      amount.textContent = formatMoney(operation.amount);
-
-      const date = document.createElement("span");
-      date.textContent = formatDate(operation.date);
-
-      details.appendChild(amount);
-      details.appendChild(date);
-
-      row.appendChild(info);
-      row.appendChild(details);
-
-      container.appendChild(row);
-    });
-  }
-
-  function renderSummary(data) {
-    const container = document.getElementById("dashboardSummary");
-
-    if (!container) return;
-
-    const messages = [];
-
-    if (data.lowStockCount > 0) {
-      messages.push(
-        "يوجد " + data.lowStockCount +
-        " منتج يحتاج إلى مراجعة المخزون."
-      );
-    }
-
-    if (data.customerDebts > 0) {
-      messages.push(
-        "إجمالي المبالغ المستحقة من العملاء: " +
-        formatMoney(data.customerDebts)
-      );
-    }
-
-    if (data.supplierDebts > 0) {
-      messages.push(
-        "إجمالي المبالغ المستحقة للموردين: " +
-        formatMoney(data.supplierDebts)
-      );
-    }
-
-    if (messages.length === 0) {
-      messages.push("لا توجد تنبيهات حالية في لوحة التحكم.");
-    }
-
-    container.textContent = messages.join(" ");
-  }
-
-  function render(db) {
-    try {
-      const data = getDashboardData(db);
-
-      setText("cashBalance", formatMoney(data.cashBalance));
-      setText("stockValue", formatMoney(data.stockValue));
-      setText("totalSales", formatMoney(data.totalSales));
-      setText("netProfit", formatMoney(data.netProfit));
-
-      setText("productCount", data.productCount);
-      setText("lowStockCount", data.lowStockCount);
-
-      setText("customerDebts", formatMoney(data.customerDebts));
-      setText("supplierDebts", formatMoney(data.supplierDebts));
-
-      renderRecentOperations(data.recentOperations);
-      renderSummary(data);
-
-      return data;
-
-    } catch (error) {
-      console.error("SAHABA Dashboard Error:", error);
-
-      renderSummary({
-        lowStockCount: 0,
-        customerDebts: 0,
-        supplierDebts: 0
-      });
-
-      return null;
-    }
-  }
-
-  window.Sahaba.dashboard = {
-    getDashboardData: getDashboardData,
-    getRecentOperations: getRecentOperations,
-    render: render
-  };
-
+  window.SahabaDashboard = { render };
 })();
